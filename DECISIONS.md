@@ -8,11 +8,19 @@ The LLM is only given a short summary of a flag that already exists: the account
 
 ## 2. What you considered and rejected
 
-LLM suggests suspicious accounts, code checks them. Rejected. If the LLM misses an account, nobody checks it, so mistakes are invisible. The code can check every account anyway, so the LLM adds nothing.
-LLM decides everything from the raw transactions. Rejected. It can get exact amounts and times wrong, and the assignment says this is the thing not to do.
-Sending the LLM every transaction to describe. My first draft did this. I changed it so the LLM only sees a short summary of the flag, which gives it less to get wrong. The full list of deposits is still in the JSON output.
-Checking every deposit against every other (brute force). Simpler, but slow on large data. I sort the deposits and slide a window instead, and I use brute force in a test to check that both give the same answers.
+The approach I went with 
 
+Filter. Keep only deposits (money coming in) that are below 50,000. Anything at or above 50,000, and all money going out, is dropped.
+Group by account. Look at each account on its own, so deposits from different people are never mixed.
+Sort by time. Put each account's deposits in time order.
+Slide a window. Use two markers, a left and a right, moving forward along the deposits. The right marker adds the next deposit. If the first and last deposit in the window are more than 72 hours apart, the left marker drops the oldest one.
+Check and flag. For each window, flag the account if it has at least 3 deposits and the total is more than 50,000. Keep the exact deposits as evidence.
+
+I chose this over comparing every deposit with every other deposit (brute force), because it needs only one pass after sorting, so it stays fast on big data. I still use brute force in a test, to check that both give the same answers.
+
+Rejected: letting the LLM decide or find anything
+
+I did not let the LLM work out any part of the flag. It never decides which deposits count, never checks the 72-hour window, and never adds up the total or chooses who gets flagged.
 ## 3. Where you used an AI coding agent, and what you did with its output
 
 I gave it the assignment document, config.json, transactions.csv and the DECISIONS template. It:
